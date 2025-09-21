@@ -1,0 +1,1361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-t" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PupFi Wallet</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    :root{
+      --bg:#040405;
+      --panel:#0b0b0c;
+      --green:#0ea75f;
+      --accent:#14c07b;
+      --muted:#98a2a8;
+      --card:#0f1720;
+      --glass: rgba(255,255,255,0.03);
+      --radius:14px;
+    }
+    *{box-sizing:border-box;font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;color:#e6eef0;}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#000 0%, #050505 100%);color:#e6eef0;}
+    .wrap{
+      max-width: 420px;
+      margin: 18px auto;
+      padding: 18px;
+    }
+    /* login & signup */
+    .login-screen{display:flex;align-items:center;justify-content:center;height:84vh}
+    .card{background:linear-gradient(180deg,#0b1112,#071011);border-radius:16px;padding:22px;width:100%;box-shadow:0 12px 48px rgba(0,0,0,0.7);}
+    .card h1{margin:0;font-size:20px}
+    .card p{color:var(--muted);margin:8px 0 18px}
+    .row{display:flex;gap:10px}
+    input[type="text"], input[type="email"], input[type="password"]{flex:1;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    .btn{background:var(--accent);border:none;padding:12px 14px;border-radius:10px;font-weight:700;cursor:pointer;color:#001;box-shadow:0 10px 30px rgba(20,192,123,0.12)}
+    .error{color:#ff6b6b;margin-top:8px}
+
+    /* app layout */
+    .app { display:none; min-height:86vh; border-radius:16px; background:linear-gradient(180deg,#03120a,#061410); padding:18px; box-shadow:0 18px 60px rgba(0,0,0,0.8);}
+    .header{display:flex;align-items:center;gap:12px}
+    .logo{display:flex;align-items:center;gap:12px}
+    .logo img{height:56px;width:56px;border-radius:10px;border:2px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02)}
+    .title{font-weight:800;font-size:20px}
+    .subtitle{color:var(--muted);font-size:13px}
+
+    .layout{display:grid;grid-template-columns:1fr;gap:18px;margin-top:16px}
+    /* left main */
+    .left{background:linear-gradient(180deg,#061614,#04120f);border-radius:16px;padding:18px}
+    .wallet-card{background:#071b12;border-radius:16px;padding:18px;position:relative;overflow:visible}
+    .coin-badge{position:absolute;left:50%;transform:translateX(-50%);top:-28px;background:var(--green);border-radius:999px;padding:12px 14px;font-weight:800;color:#001}
+    .balance{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:18px}
+    .balance .amt{font-size:34px;font-weight:800}
+    .balance .small{color:var(--muted);font-size:13px}
+
+    .actions{display:flex;gap:14px;justify-content:center;margin-top:14px}
+    .action{background:linear-gradient(180deg,rgba(255,255,255,0.03), rgba(255,255,255,0.02));padding:12px 16px;border-radius:12px;min-width:110px;text-align:center;cursor:pointer;border:1px solid rgba(255,255,255,0.03)}
+    .action .label{display:block;font-weight:700}
+    .action .sub{font-size:12px;color:var(--muted);margin-top:6px}
+
+    /* coin list */
+    .coins{display:flex;gap:12px;margin-top:18px}
+    .coin{background:linear-gradient(180deg,#071a12,#04120f);padding:12px;border-radius:12px;flex:1;border:1px solid rgba(255,255,255,0.03)}
+    .coin-top{display:flex;align-items:center;gap:10px}
+    .coin-top img{width:44px;height:44px;border-radius:8px}
+    .coin-name{font-weight:700}
+    .coin-price{font-weight:800;margin-top:8px}
+    .coin-change{font-size:13px;margin-top:6px;color:var(--accent)}
+
+    .spark{margin-left:auto}
+
+    /* price & chart small */
+    .mini-spark svg{width:110px;height:36px}
+
+    /* right column is now hidden on mobile-first design */
+    .right {
+      display: none;
+    }
+    
+    /* loader spinner */
+    .loader {
+        border: 4px solid rgba(255, 255, 255, 0.1);
+        border-top: 4px solid var(--accent);
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto;
+    }
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    /* popfi logo rotation fix */
+    .logo img, .coin img {
+      height: 44px;
+      width: 44px;
+      border-radius: 8px;
+    }
+    .pupfi-logo-fix img {
+        height: 56px !important;
+        width: 56px !important;
+        border-radius: 10px !important;
+        object-fit: cover;
+    }
+    .coin-img-fix img {
+        object-fit: cover;
+    }
+
+    /* User Menu */
+    .user-menu {
+      position: relative;
+    }
+    .user-menu .dots-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 24px;
+      cursor: pointer;
+      padding: 0 10px;
+    }
+    .dropdown-content {
+      display: none;
+      position: absolute;
+      background-color: #1a1a1c;
+      min-width: 160px;
+      box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+      z-index: 1;
+      right: 0;
+      top: 30px;
+      border-radius: 8px;
+    }
+    .dropdown-content a {
+      color: #e6eef0;
+      padding: 12px 16px;
+      text-decoration: none;
+      display: block;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .dropdown-content a:hover {background-color: #2a2a2c;}
+    .dropdown-content a:first-child {border-top-left-radius: 8px; border-top-right-radius: 8px;}
+    .dropdown-content a:last-child {border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;}
+
+    /* New CSS to move trading volume under coins */
+    .main-content {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+    .app .left {
+        background: none;
+        padding: 0;
+    }
+    .app .left > div {
+        background: linear-gradient(180deg,#061614,#04120f);
+        border-radius: 16px;
+        padding: 18px;
+    }
+    .app .left > .wallet-card {
+        background: linear-gradient(180deg,#071b12,#04120f);
+    }
+    .app .left > .desc {
+        background: linear-gradient(180deg,#071418,#061212);
+    }
+    .app .left > .tv {
+        background: linear-gradient(180deg,#071b16,#04120f);
+    }
+
+    /* Full-screen modals */
+    .full-screen-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.8);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 90;
+    }
+    .full-screen-modal-content {
+        background: #0f1720;
+        border-radius: 16px;
+        padding: 22px;
+        width: 90%;
+        max-width: 420px;
+        position: relative;
+    }
+    .close-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: none;
+        border: none;
+        color: var(--muted);
+        font-size: 24px;
+        cursor: pointer;
+    }
+    .history-card {
+        background: linear-gradient(180deg,#071a12,#04120f);
+        padding: 18px;
+        border-radius: 16px;
+        margin-top: 18px;
+    }
+    .history-item {
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .history-item:last-child {
+        border-bottom: none;
+    }
+    .history-item .status-badge {
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-weight: 600;
+        font-size: 12px;
+    }
+    .status-success {
+        background-color: var(--green);
+        color: #000;
+    }
+    .status-pending {
+        background-color: #f9a03f;
+        color: #000;
+    }
+    .status-failed, .status-rejected {
+        background-color: #ff6b6b;
+        color: #000;
+    }
+    .copy-btn {
+        background: var(--accent);
+        border: none;
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        color: #001;
+        font-size: 12px;
+        margin-left: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="loginScreen" class="login-screen">
+      <div class="card" role="dialog" aria-labelledby="ltitle">
+        <h1 id="ltitle">PupFi Wallet</h1>
+        <p id="formTitle">Sign In to your account</p>
+        <div id="loginForm">
+          <div class="field">
+            <label for="email" class="tiny">Email Address</label>
+            <input id="email" type="email" placeholder="Enter your email" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="password" class="tiny">Password</label>
+            <input id="password" type="password" placeholder="Enter your password" autocomplete="current-password" />
+          </div>
+          <div class="field" style="margin-top:12px; display:none;" id="referralField">
+            <label for="referralCodeInput" class="tiny">Referral Code (Optional)</label>
+            <input id="referralCodeInput" type="text" placeholder="Enter referral code" />
+          </div>
+          <button id="authBtn" class="btn" style="width:100%; margin-top:18px;">Sign In</button>
+          <div id="err" class="error" style="display:none"></div>
+          <p style="margin-top:12px;color:var(--muted);font-size:13px; text-align:center;">
+            Don't have an account? <a href="#" id="toggleForm">Sign Up</a>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div id="app" class="app" aria-hidden="true">
+      <div class="header">
+        <div class="logo">
+          <img id="mainLogo" class="pupfi-logo-fix" src="https://i.ibb.co/FCbTjSz/1000030721-removebg-preview.png" alt="PUPFI logo" onerror="this.style.display='none'"/>
+          <div>
+            <div class="title">PupFi Wallet</div>
+            <div class="subtitle">Manage BERA & PUPFI</div>
+          </div>
+        </div>
+
+        <div class="user-menu" style="margin-left:auto;text-align:right">
+          <div class="tiny">Logged in as <span id="acctLabel">User</span></div>
+          <div class="tiny" id="userRank" style="font-weight:700;">Rank: #--</div>
+          <button class="dots-btn" id="userMenuBtn">...</button>
+          <div class="dropdown-content" id="userMenuDropdown">
+            <a id="kycBtn">KYC</a>
+            <a id="emailBtn">Email</a>
+            <a id="passwordBtn">Password</a>
+            <a id="referralBtn">Referral</a>
+            <a id="logoutBtn">Logout</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="main-content">
+        <div class="left">
+          <div class="wallet-card">
+            <div class="balance">
+              <div class="amt" id="displayBalance">0.00 <span style="color:var(--accent);font-weight:800">USD</span></div>
+              <div class="small">Total Balance in USD</div>
+            </div>
+
+            <div class="actions" style="margin-top:18px">
+              <div class="action" id="receiveBtn"><span class="label">Receive</span><span class="sub">Deposit address</span></div>
+              <div class="action" id="swapBtn"><span class="label">Swap</span><span class="sub">BERA ↔ PUPFI</span></div>
+              <div class="action" id="transferBtn"><span class="label">Transfer</span><span class="sub">Send tokens</span></div>
+            </div>
+
+            <div class="coins">
+              <div class="coin" id="coinBERA">
+                <div class="coin-top">
+                  <img src="https://i.ibb.co/5WxP4xQC/bera.png" alt="BERA logo" />
+                  <div>
+                    <div class="coin-name">BERA</div>
+                    <div class="tiny">Native token</div>
+                  </div>
+                  <div style="margin-left:auto;text-align:right">
+                    <div class="coin-price" id="beraPrice">$ --</div>
+                    <div class="coin-change" id="beraChange">--</div>
+                  </div>
+                </div>
+                <div class="row-between" style="margin-top:10px">
+                  <div class="tiny">Balance: <strong id="beraBal">0.00</strong> BERA</div>
+                  <div class="tiny" id="beraValue">0.00 USD</div>
+                </div>
+              </div>
+
+              <div class="coin" id="coinPUPFI">
+                <div class="coin-top">
+                  <img src="https://i.ibb.co/FCbTjSz/1000030721-removebg-preview.png" alt="PUPFI logo" />
+                  <div>
+                    <div class="coin-name">PUPFI</div>
+                    <div class="tiny">PupFi Coin</div>
+                  </div>
+                  <div style="margin-left:auto;text-align:right">
+                    <div class="coin-price" id="pupfiPrice">$ --</div>
+                    <div class="coin-change" id="pupfiChange">--</div>
+                  </div>
+                </div>
+                <div class="row-between" style="margin-top:10px">
+                  <div class="tiny">Balance: <strong id="pupfiBal">0.00</strong> PUPFI</div>
+                  <div class="tiny" id="pupfiValue">0.00 USD</div>
+                </div>
+              </div>
+            </div>
+          </div>
+           <div class="desc" style="background:#071b16; margin-top: 18px;">
+            <h3 style="margin-top:0">Trading Volume & Rewards</h3>
+            <div style="font-size:14px; color:var(--muted);">
+              Total Volume: <strong id="totalVolume">0.00</strong> USD
+            </div>
+            <div id="rewardSection" style="margin-top: 10px; display: none; text-align: center;">
+              <p style="color: var(--accent); font-weight: 700;">You have a reward to claim!</p>
+              <button id="claimRewardBtn" class="btn" style="width: 100%;">Claim <span id="rewardAmount"></span> PUPFI</button>
+            </div>
+          </div>
+          
+          <div class="history-card">
+              <h3 style="margin-top:0">Transaction History</h3>
+              <div id="transactionHistoryList">
+                  <div class="history-item">
+                      <div class="details">
+                          <div class="tiny">No transactions yet.</div>
+                      </div>
+                  </div>
+              </div>
+          </div>
+
+          <div class="desc" style="margin-top: 18px;">
+            <h3 style="margin-top:0">Instructions & Airdrop Rules</h3>
+            <ol style="padding-left:18px;margin:6px 0;color:var(--muted);font-size:14px">
+              <li>First, create a valid account.</li>
+              <li>Then complete a deposit transaction.</li>
+              <li>You can withdraw your deposited BERA after email verification. However, any bonus PUPFI received cannot be withdrawn until KYC is completed.</li>
+            </ol>
+            <div style="font-size:13px; color: var(--muted); margin-top: 10px;">
+                <strong>Airdrop Bonus Rules:</strong>
+                <ul style="padding-left: 20px; margin: 0;">
+                    <li>Swap **$500** in volume to get **5 PUPFI** tokens.</li>
+                    <li>Swap **$1000** in volume to get an additional **10 PUPFI** tokens.</li>
+                    <li>Swap **$50,000** in volume to get **100 PUPFI** tokens.</li>
+                </ul>
+                <p style="margin-top: 10px;">These bonuses are tiered based on your total deposit amount:</p>
+                <ul style="padding-left: 20px; margin: 0;">
+                    <li>Deposits over **$100**: You are eligible for all three bonuses.</li>
+                    <li>Deposits between **$10 and $100**: You are only eligible for the first two bonuses.</li>
+                    <li>Deposits under **$10**: You are only eligible for the first bonus ($500 volume).</li>
+                </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="topup" class="topup" style="display:none;">Wait for Confirm Deposit ✅</div>
+
+    <div id="receiveModal" class="full-screen-modal">
+        <div class="full-screen-modal-content">
+            <button class="close-btn" onclick="closeModal('receiveModal')">&times;</button>
+            <div id="receiveModalContent"></div>
+        </div>
+    </div>
+
+    <div id="swapModal" class="full-screen-modal">
+        <div class="full-screen-modal-content">
+            <button class="close-btn" onclick="closeModal('swapModal')">&times;</button>
+            <div id="swapModalContent"></div>
+        </div>
+    </div>
+
+    <div id="transferModal" class="full-screen-modal">
+        <div class="full-screen-modal-content">
+            <button class="close-btn" onclick="closeModal('transferModal')">&times;</button>
+            <div id="transferModalContent"></div>
+        </div>
+    </div>
+    
+    <div id="loadingModal" class="full-screen-modal" style="display:none;">
+        <div style="text-align: center; padding: 20px;">
+            <div class="loader"></div>
+            <p style="margin-top: 20px;">Processing Transaction...</p>
+        </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.10/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendEmailVerification } from "https://www.gstatic.com/firebasejs/9.6.10/firebase-auth.js";
+    import { getDatabase, ref, set, get, child, onValue, push, update } from "https://www.gstatic.com/firebasejs/9.6.10/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBa0N30OuBr5ynofUproBL_SQluaNlvvoE",
+      authDomain: "pupfi-wallet.firebaseapp.com",
+      databaseURL: "https://pupfi-wallet-default-rtdb.firebaseio.com",
+      projectId: "pupfi-wallet",
+      storageBucket: "pupfi-wallet.firebasestorage.app",
+      messagingSenderId: "805353834868",
+      appId: "1:805353834868:web:618d7810b4edcf4721c421"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const database = getDatabase(app);
+
+    let ACTIVE_ACCT = null;
+    let DEPOSIT_WALLET_ADDRESS = "0x305833cADd13a6D7fEbC6619304A6943a9A1eD22";
+    let BERASCAN_API_KEY = "CKTB4UV3CKZ2S3RA9W1NFKX58WM291DDDH";
+    const BERASCAN_API_URL = "https://api.berascan.com/api";
+    
+    const COINS = {
+      BERA: { name: "BERA", symbol: "BERAUSDT", price: null, changePct: null, logo: "https://i.ibb.co/5WxP4xQC/bera.png" },
+      PUPFI: { name: "PUPFI", symbol: "FILUSDT", price: null, changePct: null, logo: "https://i.ibb.co/FCbTjSz/1000030721-removebg-preview.png" }
+    };
+    
+    const REWARD_TIERS = [
+        { volume: 500, pupfi: 5, claimed: false, requiredDeposit: 0 },
+        { volume: 1000, pupfi: 10, claimed: false, requiredDeposit: 10 },
+        { volume: 50000, pupfi: 100, claimed: false, requiredDeposit: 100 }
+    ];
+    const BINANCE_BASE = "https://api.binance.com/api/v3/ticker/price?symbol=";
+    const MIN_DEPOSIT_BERA = 0.01;
+
+    function generateReferralCode(length = 6) {
+        const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        let result = '';
+        for (let i = 0; i < length; i++) {
+            result += characters.charAt(Math.floor(Math.random() * characters.length));
+        }
+        return result;
+    }
+
+    function isOnline() {
+        if (navigator.onLine) {
+            return true;
+        } else {
+            Swal.fire({
+                title: 'No Internet',
+                text: 'Please check your internet connection.',
+                icon: 'warning',
+                confirmButtonText: 'OK'
+            });
+            return false;
+        }
+    }
+
+    async function addTransactionToHistory(type, amount, coin, status) {
+        if (!ACTIVE_ACCT) return;
+        const transactionRef = ref(database, `users/${ACTIVE_ACCT.uid}/transactions`);
+        await push(transactionRef, {
+            type,
+            amount: amount.toFixed(4),
+            coin,
+            status,
+            timestamp: new Date().toISOString()
+        });
+    }
+
+    function renderTransactionHistory(transactions) {
+        const historyList = document.getElementById('transactionHistoryList');
+        historyList.innerHTML = '';
+        if (!transactions) {
+            historyList.innerHTML = '<div class="history-item"><div class="details"><div class="tiny">No transactions yet.</div></div></div>';
+            return;
+        }
+
+        const sortedTransactions = Object.values(transactions).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        
+        sortedTransactions.forEach(tx => {
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            const statusClass = `status-${tx.status}`;
+            item.innerHTML = `
+                <div class="details">
+                    <div class="tiny" style="font-weight: 600;">${tx.type} ${tx.amount} ${tx.coin}</div>
+                    <div class="tiny" style="color: var(--muted);">${new Date(tx.timestamp).toLocaleString()}</div>
+                </div>
+                <span class="status-badge ${statusClass}">${tx.status}</span>
+            `;
+            historyList.appendChild(item);
+        });
+    }
+
+    function showLoading(show) {
+      const loadingModal = document.getElementById('loadingModal');
+      if (show) {
+        loadingModal.style.display = 'flex';
+      } else {
+        loadingModal.style.display = 'none';
+      }
+    }
+
+    function checkRewards() {
+      if (!ACTIVE_ACCT || !ACTIVE_ACCT.rewardData) return;
+      const rewardSection = document.getElementById('rewardSection');
+      const rewardAmountSpan = document.getElementById('rewardAmount');
+      
+      let unclaimedReward = null;
+      for (let i = REWARD_TIERS.length - 1; i >= 0; i--) {
+          const tier = REWARD_TIERS[i];
+          if (ACTIVE_ACCT.totalVolume >= tier.volume && !ACTIVE_ACCT.rewardData[i].claimed && ACTIVE_ACCT.totalDeposited >= tier.requiredDeposit) {
+              unclaimedReward = { ...tier, index: i };
+              break;
+          }
+      }
+      
+      if (unclaimedReward) {
+          rewardAmountSpan.textContent = unclaimedReward.pupfi;
+          rewardSection.style.display = 'block';
+      } else {
+          rewardSection.style.display = 'none';
+      }
+    }
+
+    document.getElementById('claimRewardBtn').addEventListener('click', async () => {
+      if (!isOnline()) return;
+
+      const unclaimedReward = REWARD_TIERS.find((tier, index) => 
+          ACTIVE_ACCT.totalVolume >= tier.volume && !ACTIVE_ACCT.rewardData[index].claimed && ACTIVE_ACCT.totalDeposited >= tier.requiredDeposit
+      );
+      
+      if (unclaimedReward) {
+          showLoading(true);
+          const updates = {};
+          updates[`pupfi`] = ACTIVE_ACCT.pupfi + unclaimedReward.pupfi;
+          
+          const rewardIndex = REWARD_TIERS.findIndex(tier => tier.volume === unclaimedReward.volume);
+          const updatedRewardData = [...(ACTIVE_ACCT.rewardData || [])];
+          if (!updatedRewardData[rewardIndex]) updatedRewardData[rewardIndex] = {};
+          updatedRewardData[rewardIndex].claimed = true;
+          updates[`rewardData`] = updatedRewardData;
+          
+          await update(ref(database, 'users/' + ACTIVE_ACCT.uid), updates).catch(() => {
+              Swal.fire('Error!', 'Failed to claim reward.', 'error');
+          });
+
+          showLoading(false);
+          Swal.fire({
+              title: 'Success!',
+              text: `You have successfully claimed ${unclaimedReward.pupfi} PUPFI!`,
+              icon: 'success',
+              confirmButtonText: 'OK'
+          });
+      }
+    });
+
+    async function fetchPrice(symbol){
+      try {
+        const resp = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${symbol}`);
+        if(!resp.ok) throw new Error('Bad response');
+        const data = await resp.json();
+        return parseFloat(data.price);
+      } catch(e){
+        console.error(`Failed to fetch price for ${symbol}:`, e);
+        return null;
+      }
+    }
+
+    async function updatePrices(){
+      if (!isOnline()) return;
+
+      for(const coinKey in COINS) {
+        let coin = COINS[coinKey];
+        let price = await fetchPrice(coin.symbol);
+
+        if (price === null) {
+          const prev = coin.price || (Math.random() * 0.6 + 0.5);
+          price = +(prev * (1 + (Math.random() - 0.5) * 0.02)).toFixed(5);
+        }
+        const change = ((coin.price ? (price - coin.price) / coin.price : 0) * 100).toFixed(2);
+        
+        COINS[coinKey].price = price;
+        COINS[coinKey].changePct = change;
+      }
+      
+      if (document.getElementById('app').style.display === 'block') {
+          renderPrices();
+          updateTotalBalance();
+      }
+    }
+
+    function renderPrices(){
+      const beraPriceEl = document.getElementById('beraPrice');
+      const beraChangeEl = document.getElementById('beraChange');
+      const pupfiPriceEl = document.getElementById('pupfiPrice');
+      const pupfiChangeEl = document.getElementById('pupfiChange');
+        
+      if(beraPriceEl && COINS.BERA.price) beraPriceEl.textContent = `$ ${COINS.BERA.price.toFixed(2)}`;
+      if(beraChangeEl && COINS.BERA.changePct) beraChangeEl.textContent = (COINS.BERA.changePct >=0 ? '+' : '') + COINS.BERA.changePct + ' %';
+      
+      if(pupfiPriceEl && COINS.PUPFI.price) pupfiPriceEl.textContent = `$ ${COINS.PUPFI.price.toFixed(2)}`;
+      if(pupfiChangeEl && COINS.PUPFI.changePct) pupfiChangeEl.textContent = (COINS.PUPFI.changePct >=0 ? '+' : '') + COINS.PUPFI.changePct + ' %';
+    }
+
+    function updateTotalBalance(){
+        if (!ACTIVE_ACCT) return;
+        let total = 0;
+        if(COINS.BERA.price) total += ACTIVE_ACCT.bera * COINS.BERA.price;
+        if(COINS.PUPFI.price) total += ACTIVE_ACCT.pupfi * COINS.PUPFI.price;
+        document.getElementById('displayBalance').textContent = '$' + total.toFixed(2) + ' USD';
+    }
+    
+    setInterval(updatePrices, 5000);
+
+    const formTitle = document.getElementById('formTitle');
+    const authBtn = document.getElementById('authBtn');
+    const toggleForm = document.getElementById('toggleForm');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const referralCodeInput = document.getElementById('referralCodeInput');
+    const referralField = document.getElementById('referralField');
+    const err = document.getElementById('err');
+    let isSignupMode = false;
+
+    toggleForm.addEventListener('click', (e) => {
+        e.preventDefault();
+        isSignupMode = !isSignupMode;
+        if (isSignupMode) {
+            formTitle.textContent = 'Create a new account';
+            authBtn.textContent = 'Sign Up';
+            toggleForm.textContent = 'Sign In';
+            authBtn.style.background = '#0ea75f';
+            referralField.style.display = 'block';
+        } else {
+            formTitle.textContent = 'Sign In to your account';
+            authBtn.textContent = 'Sign In';
+            toggleForm.textContent = 'Sign Up';
+            authBtn.style.background = 'var(--accent)';
+            referralField.style.display = 'none';
+        }
+        hideErr();
+    });
+
+    authBtn.addEventListener('click', handleAuth);
+    emailInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleAuth(); });
+    passwordInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleAuth(); });
+
+    async function handleAuth() {
+        if (!isOnline()) return;
+
+        const email = emailInput.value.trim();
+        const password = passwordInput.value.trim();
+        const referralCode = isSignupMode ? referralCodeInput.value.trim().toUpperCase() : null;
+        
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!email || !password) {
+            showErr('Please enter both email and password.');
+            return;
+        }
+        if (!emailRegex.test(email)) {
+            showErr('Please enter a valid email address.');
+            return;
+        }
+
+        showLoading(true);
+
+        try {
+            if (isSignupMode) {
+                let referredBy = null;
+                if (referralCode) {
+                    const usersRef = ref(database, 'users');
+                    const usersSnapshot = await get(usersRef);
+                    if (usersSnapshot.exists()) {
+                        for (const uid in usersSnapshot.val()) {
+                            if (usersSnapshot.val()[uid].referralCode === referralCode) {
+                                referredBy = uid;
+                                break;
+                            }
+                        }
+                    }
+                    if (!referredBy) {
+                        showErr('Invalid referral code.');
+                        showLoading(false);
+                        return;
+                    }
+                }
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+                const initialRewardData = REWARD_TIERS.map(tier => ({ claimed: false }));
+                const newUserData = {
+                    email: user.email,
+                    label: user.email.split('@')[0],
+                    bera: 0,
+                    pupfi: 0,
+                    totalVolume: 0,
+                    isVerified: user.emailVerified,
+                    totalDeposited: 0,
+                    rewardData: initialRewardData,
+                    referralCode: generateReferralCode(),
+                    referredBy: referredBy || null,
+                    referralStatus: {
+                        deposited: false,
+                        swapped: false,
+                        verified: false,
+                        bonusGiven: false
+                    }
+                };
+                await set(ref(database, 'users/' + user.uid), newUserData);
+                Swal.fire({
+                    title: 'Success!',
+                    text: 'Account created successfully! Welcome!',
+                    icon: 'success',
+                    confirmButtonText: 'OK'
+                });
+            } else {
+                await signInWithEmailAndPassword(auth, email, password);
+            }
+        } catch (error) {
+            showErr(error.message);
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    function showErr(t) {
+        err.style.display = 'block';
+        err.textContent = t;
+    }
+
+    function hideErr() {
+        err.style.display = 'none';
+    }
+
+    const systemRef = ref(database, 'system');
+    onValue(systemRef, (snapshot) => {
+        const systemData = snapshot.val();
+        if (systemData) {
+            DEPOSIT_WALLET_ADDRESS = systemData.depositAddress || DEPOSIT_WALLET_ADDRESS;
+            BERASCAN_API_KEY = systemData.berascanApiKey || BERASCAN_API_KEY;
+        }
+    });
+
+    function renderWalletCoins() {
+      // This function now uses static HTML for the two coins.
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            const userRef = ref(database, 'users/' + user.uid);
+            onValue(userRef, async (snapshot) => {
+                const allUsersSnapshot = await get(ref(database, 'users'));
+                const allUsers = allUsersSnapshot.val();
+
+                if (snapshot.exists()) {
+                    const userData = snapshot.val();
+                    
+                    if (!userData.referralCode) {
+                        const newRefCode = generateReferralCode();
+                        await update(userRef, { referralCode: newRefCode });
+                        userData.referralCode = newRefCode;
+                    }
+
+                    ACTIVE_ACCT = { uid: user.uid, ...userData, isVerified: user.emailVerified };
+                    loginSuccess(ACTIVE_ACCT);
+                    renderTransactionHistory(userData.transactions);
+
+                    // Rank calculation
+                    if (allUsers) {
+                        const sortedUsers = Object.values(allUsers).sort((a, b) => (b.totalVolume || 0) - (a.totalVolume || 0));
+                        const userRank = sortedUsers.findIndex(u => u.email === ACTIVE_ACCT.email) + 1;
+                        document.getElementById('userRank').textContent = `Rank: #${userRank}`;
+                    } else {
+                        document.getElementById('userRank').textContent = `Rank: #--`;
+                    }
+
+                } else {
+                    const initialRewardData = REWARD_TIERS.map(tier => ({ claimed: false }));
+                    const newUserData = {
+                      email: user.email,
+                      label: user.email.split('@')[0],
+                      bera: 0,
+                      pupfi: 0,
+                      totalVolume: 0,
+                      isVerified: user.emailVerified,
+                      totalDeposited: 0,
+                      rewardData: initialRewardData,
+                      referralCode: generateReferralCode(),
+                      referredBy: null,
+                      referralStatus: {
+                        deposited: false,
+                        swapped: false,
+                        verified: false,
+                        bonusGiven: false
+                      }
+                    };
+                    set(ref(database, 'users/' + user.uid), newUserData)
+                        .then(() => {
+                            ACTIVE_ACCT = { uid: user.uid, ...newUserData };
+                            loginSuccess(ACTIVE_ACCT);
+                            renderTransactionHistory(newUserData.transactions);
+                        })
+                        .catch(error => {
+                            console.error("Failed to create user data:", error);
+                            Swal.fire('Error!', 'Failed to initialize user data.', 'error');
+                            signOut(auth);
+                        });
+                }
+            });
+        } else {
+            ACTIVE_ACCT = null;
+            document.getElementById('app').style.display = 'none';
+            document.getElementById('loginScreen').style.display = 'flex';
+        }
+    });
+
+    function loginSuccess(account) {
+      hideErr();
+      document.getElementById('acctLabel').textContent = account.label;
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      document.getElementById('app').removeAttribute('aria-hidden');
+      updateBalancesToUI();
+      updateTotalBalance();
+      document.getElementById('totalVolume').textContent = account.totalVolume.toFixed(2) + ' USD';
+      checkRewards();
+    }
+
+    function updateBalancesToUI(){
+      if(!ACTIVE_ACCT) return;
+      
+      const beraBalEl = document.getElementById('beraBal');
+      const pupfiBalEl = document.getElementById('pupfiBal');
+      const beraValEl = document.getElementById('beraValue');
+      const pupfiValEl = document.getElementById('pupfiValue');
+
+      if (beraBalEl) beraBalEl.textContent = ACTIVE_ACCT.bera.toFixed(4);
+      if (pupfiBalEl) pupfiBalEl.textContent = ACTIVE_ACCT.pupfi.toFixed(4);
+      
+      if (COINS.BERA.price && beraValEl) {
+        beraValEl.textContent = '$' + (ACTIVE_ACCT.bera * COINS.BERA.price).toFixed(2) + ' USD';
+      }
+      if (COINS.PUPFI.price && pupfiValEl) {
+        pupfiValEl.textContent = '$' + (ACTIVE_ACCT.pupfi * COINS.PUPFI.price).toFixed(2) + ' USD';
+      }
+    }
+
+    function openFullScreenModal(modalId, contentHtml){
+      const modal = document.getElementById(modalId);
+      const contentDiv = modal.querySelector('.full-screen-modal-content > div');
+      contentDiv.innerHTML = contentHtml;
+      modal.style.display = 'flex';
+    }
+
+    window.closeModal = function(modalId){
+      document.getElementById(modalId).style.display = 'none';
+    }
+
+    document.getElementById('receiveBtn').addEventListener('click', ()=>{
+      if (!isOnline()) return;
+
+      if(!ACTIVE_ACCT){
+          Swal.fire({ title: 'Error!', text: 'Please sign in first.', icon: 'error', confirmButtonText: 'OK' });
+          return;
+      }
+      const html = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:800">Deposit BERA</div>
+        </div>
+        <div style="margin-top:12px">
+          <div style="background:rgba(255,255,255,0.03);padding:10px;border-radius:10px;display:flex;justify-content:space-between;align-items:center">
+            <div style="word-break:break-all">${DEPOSIT_WALLET_ADDRESS}</div>
+            <button data-copy="${DEPOSIT_WALLET_ADDRESS}" style="padding:8px 10px;border-radius:8px;background:var(--accent);border:none;color:#001;font-weight:700">Copy</button>
+          </div>
+          <div style="font-size:13px; color:var(--muted); margin-top: 10px;">
+              <p><strong>Note:</strong> Only send BERA coins on the **Berachain Network** to this address. Any other coin or network deposit will be lost. Minimum deposit is 0.01 BERA.</p>
+          </div>
+          <div style="margin-top:12px">
+            <label class="tiny">Transaction ID</label>
+            <input id="txId" type="text" placeholder="Enter transaction ID" style="width:100%;padding:10px;border-radius:8px;margin-top:6px;background:#041212;border:1px solid rgba(255,255,255,0.03);color:inherit"/>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px">
+            <button id="reqDep" class="btn" style="flex:1">Confirm Deposit</button>
+          </div>
+        </div>
+      `;
+      openFullScreenModal('receiveModal', html);
+      document.getElementById('reqDep').addEventListener('click', async ()=>{
+        const txId = document.getElementById('txId').value.trim();
+        if (!txId) {
+            Swal.fire({ title: 'Error!', text: 'Please enter a transaction ID.', icon: 'error', confirmButtonText: 'OK' });
+            return;
+        }
+
+        showLoading(true);
+
+        try {
+            const dbRef = ref(database);
+            const txSnapshot = await get(child(dbRef, `usedTransactions/${txId.replace(/\./g, '_')}`));
+            if (txSnapshot.exists()) {
+                Swal.fire({ title: 'Error!', text: 'This transaction ID has already been used.', icon: 'error', confirmButtonText: 'OK' });
+                showLoading(false);
+                return;
+            }
+
+            const response = await fetch(`${BERASCAN_API_URL}?module=proxy&action=eth_getTransactionByHash&txhash=${txId}&apikey=${BERASCAN_API_KEY}`);
+            const data = await response.json();
+            
+            if (data && data.result && data.result.to.toLowerCase() === DEPOSIT_WALLET_ADDRESS.toLowerCase() && data.result.value) {
+                const depositedValue = parseInt(data.result.value, 16) / 1e18;
+                const depositedUSD = depositedValue * COINS.BERA.price;
+                
+                if (depositedValue < MIN_DEPOSIT_BERA) {
+                    Swal.fire({ title: 'Error!', text: `Minimum deposit amount is ${MIN_DEPOSIT_BERA} BERA.`, icon: 'error', confirmButtonText: 'OK' });
+                    showLoading(false);
+                    return;
+                }
+                
+                const updates = {};
+                updates[`bera`] = +(ACTIVE_ACCT.bera + depositedValue).toFixed(6);
+                updates[`totalDeposited`] = +(ACTIVE_ACCT.totalDeposited + depositedUSD).toFixed(2);
+                
+                if (ACTIVE_ACCT.referredBy && !ACTIVE_ACCT.referralStatus.deposited) {
+                    updates['referralStatus/deposited'] = true;
+                }
+                
+                await set(ref(database, `usedTransactions/${txId.replace(/\./g, '_')}`), true);
+
+                await update(ref(database, `users/${ACTIVE_ACCT.uid}`), updates).catch(() => {
+                    Swal.fire('Error!', 'Failed to update balance.', 'error');
+                });
+
+                await addTransactionToHistory('Deposit', depositedValue, 'BERA', 'success');
+
+                Swal.fire({ title: 'Success!', text: `Deposit of ${depositedValue} BERA confirmed.`, icon: 'success', confirmButtonText: 'OK' });
+            } else {
+                Swal.fire({ title: 'Error!', text: 'Invalid transaction ID or transaction was not sent to the correct address.', icon: 'error', confirmButtonText: 'OK' });
+            }
+        } catch (error) {
+            Swal.fire({ title: 'Error!', text: 'Failed to verify transaction. Please try again.', icon: 'error', confirmButtonText: 'OK' });
+        } finally {
+            closeModal('receiveModal');
+            showLoading(false);
+        }
+      });
+    });
+
+    document.getElementById('swapBtn').addEventListener('click', ()=>{
+      if (!isOnline()) return;
+
+      if(!ACTIVE_ACCT){
+          Swal.fire({ title: 'Error!', text: 'Please sign in first.', icon: 'error', confirmButtonText: 'OK' });
+          return;
+      }
+      const html = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:800">Swap <span id="swapDirection">BERA → PUPFI</span></div>
+        </div>
+        <div style="margin-top:12px">
+          <div class="field">
+            <label class="tiny">From</label>
+            <div style="display:flex; gap: 10px; align-items: center;">
+              <img id="fromCoinLogo" src="${COINS.BERA.logo}" alt="BERA logo" style="width:30px;height:30px;"/>
+              <input id="swapFrom" type="text" placeholder="Amount in BERA" style="width:100%;padding:10px;border-radius:8px;background:#041212;border:1px solid rgba(255,255,255,0.03);color:inherit"/>
+            </div>
+            <div class="tiny" style="margin-top:6px">Balance: <strong id="fromCoinBal">${ACTIVE_ACCT.bera.toFixed(6)}</strong> <span id="fromCoinName">BERA</span></div>
+          </div>
+          <div style="text-align:center; margin: 10px 0;">
+              <button id="toggleSwapBtn" class="btn" style="background: #1a1a1c; color: var(--accent); font-weight: bold;">&#x21c6;</button>
+          </div>
+          <div class="field">
+            <label class="tiny">To — Estimated</label>
+            <div style="display:flex; gap: 10px; align-items: center;">
+              <img id="toCoinLogo" src="${COINS.PUPFI.logo}" alt="PUPFI logo" style="width:30px;height:30px;"/>
+              <input id="swapTo" type="text" disabled style="width:100%;padding:10px;border-radius:8px;background:#071616;border:1px solid rgba(255,255,255,0.03);color:inherit"/>
+            </div>
+          </div>
+          <div class="field tiny" style="margin-top:8px">Fee (estimated): <span id="feeEst">$0.00</span></div>
+          <div style="margin-top:12px;display:flex;gap:8px">
+            <button id="confirmSwap" class="btn" style="flex:1">Confirm Swap</button>
+          </div>
+        </div>
+      `;
+      openFullScreenModal('swapModal', html);
+      
+      let swapFrom = document.getElementById('swapFrom');
+      let swapTo = document.getElementById('swapTo');
+      let fromCoinLogo = document.getElementById('fromCoinLogo');
+      let toCoinLogo = document.getElementById('toCoinLogo');
+      let fromCoinBal = document.getElementById('fromCoinBal');
+      let fromCoinName = document.getElementById('fromCoinName');
+      let swapDirection = document.getElementById('swapDirection');
+      let isBeraToPupfi = true;
+
+      function recalc(){
+        const amt = parseFloat(swapFrom.value);
+        if(!amt || amt<=0){ swapTo.value=''; feeEst.textContent='$0.00'; return; }
+
+        let feeUSD = +(0.001 + Math.random() * (0.07 - 0.001)).toFixed(4);
+        let out;
+
+        if (isBeraToPupfi) {
+            const usd = amt * COINS.BERA.price;
+            out = (usd / COINS.PUPFI.price);
+        } else {
+            const usd = amt * COINS.PUPFI.price;
+            out = (usd / COINS.BERA.price);
+        }
+        feeEst.textContent = '$' + feeUSD.toFixed(4);
+        swapTo.value = out.toFixed(6) + ' ' + (isBeraToPupfi ? 'PUPFI' : 'BERA');
+      }
+
+      function toggleSwapDirection() {
+          isBeraToPupfi = !isBeraToPupfi;
+          if (isBeraToPupfi) {
+              fromCoinLogo.src = COINS.BERA.logo;
+              toCoinLogo.src = COINS.PUPFI.logo;
+              fromCoinBal.textContent = ACTIVE_ACCT.bera.toFixed(6);
+              fromCoinName.textContent = "BERA";
+              swapDirection.textContent = "BERA → PUPFI";
+              swapFrom.placeholder = "Amount in BERA";
+          } else {
+              fromCoinLogo.src = COINS.PUPFI.logo;
+              toCoinLogo.src = COINS.BERA.logo;
+              fromCoinBal.textContent = ACTIVE_ACCT.pupfi.toFixed(6);
+              fromCoinName.textContent = "PUPFI";
+              swapDirection.textContent = "PUPFI → BERA";
+              swapFrom.placeholder = "Amount in PUPFI";
+          }
+          swapFrom.value = "";
+          recalc();
+      }
+
+      document.getElementById('toggleSwapBtn').addEventListener('click', toggleSwapDirection);
+      swapFrom.addEventListener('input', recalc);
+
+      document.getElementById('confirmSwap').addEventListener('click', async ()=>{
+        if (!isOnline()) return;
+
+        const amt = parseFloat(swapFrom.value);
+        if(!amt || amt<=0){
+            Swal.fire({ title: 'Error!', text: 'Please enter a valid amount.', icon: 'error', confirmButtonText: 'OK' });
+            return;
+        }
+        
+        let fromBalance = isBeraToPupfi ? ACTIVE_ACCT.bera : ACTIVE_ACCT.pupfi;
+        if(amt > fromBalance){
+            Swal.fire({ title: 'Error!', text: 'Insufficient balance.', icon: 'error', confirmButtonText: 'OK' });
+            return;
+        }
+        
+        closeModal('swapModal');
+        showLoading(true);
+
+        const feeUSD = +(0.001 + Math.random() * (0.07 - 0.001)).toFixed(4);
+        let amountSwappedUSD;
+        let outAmount;
+        let fromCoin, toCoin;
+        
+        const updates = {};
+
+        if (isBeraToPupfi) {
+            fromCoin = 'BERA';
+            toCoin = 'PUPFI';
+            amountSwappedUSD = amt * COINS.BERA.price;
+            const feeInPUPFI = feeUSD / COINS.PUPFI.price;
+            outAmount = (amountSwappedUSD / COINS.PUPFI.price) - feeInPUPFI;
+            updates[`bera`] = +(ACTIVE_ACCT.bera - amt).toFixed(6);
+            updates[`pupfi`] = +(ACTIVE_ACCT.pupfi + outAmount).toFixed(6);
+        } else {
+            fromCoin = 'PUPFI';
+            toCoin = 'BERA';
+            amountSwappedUSD = amt * COINS.PUPFI.price;
+            const feeInBERA = feeUSD / COINS.BERA.price;
+            outAmount = (amountSwappedUSD / COINS.BERA.price) - feeInBERA;
+            updates[`pupfi`] = +(ACTIVE_ACCT.pupfi - amt).toFixed(6);
+            updates[`bera`] = +(ACTIVE_ACCT.bera + outAmount).toFixed(6);
+        }
+        
+        updates[`totalVolume`] = +(ACTIVE_ACCT.totalVolume + amountSwappedUSD).toFixed(2);
+
+        if (ACTIVE_ACCT.referredBy && !ACTIVE_ACCT.referralStatus.swapped && ACTIVE_ACCT.referralStatus.deposited && ACTIVE_ACCT.isVerified) {
+            const referrerRef = ref(database, `users/${ACTIVE_ACCT.referredBy}`);
+            const referrerSnapshot = await get(referrerRef);
+            if (referrerSnapshot.exists()) {
+                const referrerData = referrerSnapshot.val();
+                const referrerUpdates = {};
+                referrerUpdates['referrals'] = (referrerData.referrals || 0) + 1;
+                referrerUpdates['pupfi'] = (referrerData.pupfi || 0) + 0.1;
+                await update(referrerRef, referrerUpdates);
+                updates['referralStatus/swapped'] = true;
+                updates['referralStatus/bonusGiven'] = true;
+            }
+        }
+
+        try {
+            await update(ref(database, `users/${ACTIVE_ACCT.uid}`), updates).catch(() => {
+                Swal.fire('Error!', 'Failed to process swap.', 'error');
+            });
+
+            await addTransactionToHistory('Swap', amountSwappedUSD, 'USD', 'success');
+
+            Swal.fire({
+                title: 'Swap Successful!',
+                text: `Swapped ${amt} ${fromCoin} for ${outAmount.toFixed(6)} ${toCoin}\nFee: $${feeUSD.toFixed(4)}`,
+                icon: 'success',
+                confirmButtonText: 'OK'
+            });
+        } catch(e) {
+            Swal.fire('Error!', 'Failed to process swap.', 'error');
+        } finally {
+            showLoading(false);
+        }
+      });
+    });
+
+    document.getElementById('transferBtn').addEventListener('click', ()=>{
+      if (!isOnline()) return;
+
+      if(!ACTIVE_ACCT){
+          Swal.fire({ title: 'Error!', text: 'Please sign in first.', icon: 'error', confirmButtonText: 'OK' });
+          return;
+      }
+      
+      if (!ACTIVE_ACCT.isVerified) {
+          Swal.fire({ title: 'Verification Required', text: 'Your email is not verified. Please verify your email to enable withdrawals.', icon: 'warning', confirmButtonText: 'OK' });
+          return;
+      }
+      
+      const html = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:800">Transfer BERA</div>
+        </div>
+        <div style="margin-top:12px">
+          <label class="tiny">Recipient Address</label>
+          <input id="toAddr" type="text" placeholder="0x..." style="width:100%;padding:10px;border-radius:8px;margin-top:6px;background:#041212;border:1px solid rgba(255,255,255,0.03);color:inherit"/>
+          <div class="field">
+            <label class="tiny">Amount (BERA)</label>
+            <input id="sendAmt" type="text" placeholder="Amount in BERA" style="width:100%;padding:10px;border-radius:8px;margin-top:6px;background:#041212;border:1px solid rgba(255,255,255,0.03);color:inherit"/>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px">
+            <button id="confirmSend" class="btn" style="flex:1">Request Withdrawal</button>
+          </div>
+        </div>
+      `;
+      openFullScreenModal('transferModal', html);
+      document.getElementById('confirmSend').addEventListener('click', async ()=>{
+        if (!isOnline()) return;
+
+        const to = document.getElementById('toAddr').value.trim();
+        const amt = parseFloat(document.getElementById('sendAmt').value);
+        if(!to || !amt){
+            Swal.fire({ title: 'Error!', text: 'Please enter a valid address and amount.', icon: 'error', confirmButtonText: 'OK' });
+            return;
+        }
+        
+        const depositedBera = ACTIVE_ACCT.totalDeposited / COINS.BERA.price;
+        
+        if (amt > depositedBera) {
+             Swal.fire({ title: 'KYC Required', text: 'You can only withdraw your deposited BERA. Bonus PUPFI cannot be withdrawn without KYC.', icon: 'warning', confirmButtonText: 'OK' });
+             return;
+        }
+        
+        const beraBalance = ACTIVE_ACCT.bera;
+        if (amt > beraBalance) {
+            Swal.fire({ title: 'Error!', text: 'Insufficient balance.', icon: 'error', confirmButtonText: 'OK' });
+            return;
+        }
+        
+        closeModal('transferModal');
+        showLoading(true);
+
+        const feeUSD = +(0.001 + Math.random() * (0.07 - 0.001)).toFixed(4);
+        const feeInBERA = feeUSD / COINS.BERA.price;
+        const withdrawalId = Date.now();
+
+        const withdrawalRequest = {
+            uid: ACTIVE_ACCT.uid,
+            email: ACTIVE_ACCT.email,
+            amount: amt,
+            toAddress: to,
+            fee: feeInBERA,
+            timestamp: new Date().toISOString(),
+            status: 'pending'
+        };
+
+        const userUpdates = {};
+        userUpdates[`bera`] = +(ACTIVE_ACCT.bera - amt - feeInBERA).toFixed(6);
+
+        try {
+            await update(ref(database, `users/${ACTIVE_ACCT.uid}`), userUpdates);
+            await push(ref(database, `withdrawalRequests`), withdrawalRequest);
+            await addTransactionToHistory('Withdrawal', amt, 'BERA', 'pending');
+            
+            Swal.fire({
+                title: 'Withdrawal Request Sent!',
+                text: 'Your request has been submitted and is awaiting approval.',
+                icon: 'success',
+                confirmButtonText: 'OK'
+            });
+
+        } catch(e) {
+            Swal.fire('Error!', 'Failed to process transfer. Please try again.', 'error');
+        } finally {
+            showLoading(false);
+        }
+      });
+    });
+
+    const userMenuBtn = document.getElementById('userMenuBtn');
+    const userMenuDropdown = document.getElementById('userMenuDropdown');
+
+    userMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        userMenuDropdown.style.display = userMenuDropdown.style.display === 'block' ? 'none' : 'block';
+    });
+    
+    window.addEventListener('click', (e) => {
+        if (!userMenuBtn.contains(e.target) && !userMenuDropdown.contains(e.target)) {
+            userMenuDropdown.style.display = 'none';
+        }
+    });
+
+    document.getElementById('kycBtn').addEventListener('click', () => {
+        userMenuDropdown.style.display = 'none';
+        Swal.fire({ title: 'KYC Verification', text: 'KYC Feature Coming Soon', icon: 'info', confirmButtonText: 'OK' });
+    });
+
+    document.getElementById('emailBtn').addEventListener('click', async () => {
+        userMenuDropdown.style.display = 'none';
+        if (ACTIVE_ACCT) {
+          const emailVerified = auth.currentUser.emailVerified;
+          Swal.fire({
+              title: 'Your Email',
+              text: ACTIVE_ACCT.email,
+              icon: 'info',
+              showConfirmButton: false,
+              showCancelButton: true,
+              cancelButtonText: 'Close',
+              footer: emailVerified ? 'Your email is verified.' : '<button id="verifyEmailBtn" class="btn">Verify Email</button>'
+          });
+        }
+    });
+    
+    document.getElementById('passwordBtn').addEventListener('click', () => {
+        userMenuDropdown.style.display = 'none';
+        Swal.fire({ title: 'Your Password', text: 'Password is not displayed for security reasons.', icon: 'info', confirmButtonText: 'OK' });
+    });
+
+    document.getElementById('referralBtn').addEventListener('click', () => {
+        userMenuDropdown.style.display = 'none';
+        if(ACTIVE_ACCT) {
+            const referralCode = ACTIVE_ACCT.referralCode || 'N/A';
+            const referrals = ACTIVE_ACCT.referrals || 0;
+            Swal.fire({
+                title: 'Your Referral Info',
+                html: `
+                    <p style="text-align: left;">Your unique referral code:</p>
+                    <div style="display:flex; justify-content:space-between; align-items:center; background:#0f1720; padding:10px; border-radius:8px;">
+                        <span style="font-weight:700; font-size:16px;">${referralCode}</span>
+                        <button class="copy-btn" onclick="navigator.clipboard.writeText('${referralCode}')">Copy</button>
+                    </div>
+                    <p style="text-align: left; margin-top: 15px;">Successful Referrals: <strong>${referrals}</strong></p>
+                `,
+                icon: 'info',
+                confirmButtonText: 'OK'
+            });
+        }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+        userMenuDropdown.style.display = 'none';
+        await signOut(auth);
+        Swal.fire({ title: 'Logged Out', text: 'You have been logged out successfully.', icon: 'success', confirmButtonText: 'OK' });
+    });
+
+    document.addEventListener('click', async function(e) {
+      if (e.target && e.target.id === 'verifyEmailBtn') {
+          Swal.close();
+          showLoading(true);
+          try {
+              await sendEmailVerification(auth.currentUser);
+              
+              if (ACTIVE_ACCT.referredBy && !ACTIVE_ACCT.referralStatus.verified && ACTIVE_ACCT.referralStatus.deposited && ACTIVE_ACCT.referralStatus.swapped) {
+                  const referrerRef = ref(database, `users/${ACTIVE_ACCT.referredBy}`);
+                  const referrerSnapshot = await get(referrerRef);
+                  if (referrerSnapshot.exists()) {
+                      const referrerData = referrerSnapshot.val();
+                      const referrerUpdates = {};
+                      referrerUpdates['referrals'] = (referrerData.referrals || 0) + 1;
+                      referrerUpdates['pupfi'] = (referrerData.pupfi || 0) + 0.1;
+                      await update(referrerRef, referrerUpdates);
+                      
+                      const userUpdates = {};
+                      userUpdates['referralStatus/verified'] = true;
+                      userUpdates['referralStatus/bonusGiven'] = true;
+                      await update(ref(database, `users/${ACTIVE_ACCT.uid}`), userUpdates);
+                  }
+              }
+
+              Swal.fire({
+                  title: 'Verification Email Sent!',
+                  text: 'Please check your email and click the verification link.',
+                  icon: 'success',
+                  confirmButtonText: 'OK'
+              });
+          } catch (error) {
+              Swal.fire({
+                  title: 'Error!',
+                  text: 'Failed to send verification email. Please try again.',
+                  icon: 'error',
+                  confirmButtonText: 'OK'
+              });
+          } finally {
+              showLoading(false);
+          }
+      }
+    });
+
+    const rightPanel = document.querySelector('.right');
+    if (rightPanel) {
+      rightPanel.remove();
+    }
+    
+    renderWalletCoins();
+    updatePrices();
+  </script>
+</body>
+</html>
